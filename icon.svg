@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f172a"/>
+  <rect x="196" y="92" width="120" height="54" rx="14" fill="#facc15"/>
+  <text x="256" y="131" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="900" fill="#111827">TAXI</text>
+  <path d="M92 318 L128 218 Q136 196 162 192 L350 192 Q376 196 384 218 L420 318 Q428 340 404 340 L108 340 Q84 340 92 318Z" fill="#facc15"/>
+  <path d="M150 252 L176 214 L336 214 L362 252Z" fill="#bae6fd"/>
+  <rect x="108" y="286" width="296" height="26" fill="#111827"/>
+  <g fill="#facc15"><rect x="122" y="286" width="26" height="13"/><rect x="174" y="286" width="26" height="13"/><rect x="226" y="286" width="26" height="13"/><rect x="278" y="286" width="26" height="13"/><rect x="330" y="286" width="26" height="13"/><rect x="148" y="299" width="26" height="13"/><rect x="200" y="299" width="26" height="13"/><rect x="252" y="299" width="26" height="13"/><rect x="304" y="299" width="26" height="13"/><rect x="356" y="299" width="26" height="13"/></g>
+  <circle cx="150" cy="348" r="42" fill="#111827"/><circle cx="150" cy="348" r="19" fill="#e2e8f0"/>
+  <circle cx="362" cy="348" r="42" fill="#111827"/><circle cx="362" cy="348" r="19" fill="#e2e8f0"/>
+  <circle cx="128" cy="268" r="14" fill="#fff7cc"/><circle cx="384" cy="268" r="14" fill="#fff7cc"/>
+</svg>

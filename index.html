@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cabrigator — Compare cab fares</title>
+<meta name="description" content="Compare estimated Ola, Uber, Rapido, Namma Yatri and inDrive fares for bike, auto and cab rides in India.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cabrigator">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{--bg:#0f172a;--card:#fff;--ink:#111827;--muted:#64748b;--line:#e2e8f0;--yellow:#facc15;--yellow2:#f59e0b;--green:#15803d;--soft:#f8fafc;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#0f172a 0,#0f172a 210px,#f1f5f9 210px);color:var(--ink);min-height:100vh}
+a{color:inherit}button,input,select,textarea{font:inherit}button{cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:18px 14px 92px}
+header{display:flex;align-items:center;gap:12px;color:#fff;padding:8px 2px 18px}
+.logo{width:52px;height:52px;border-radius:14px;background:var(--yellow);display:grid;place-items:center;font-size:30px;box-shadow:0 10px 24px #0005}
+h1{margin:0;font-size:28px;letter-spacing:-.03em}.tag{color:#cbd5e1;font-size:13px;margin-top:2px}
+.spacer{flex:1}.pill{border:1px solid #ffffff33;background:#ffffff14;color:#fff;border-radius:999px;padding:8px 12px;font-weight:650}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 12px 32px #0f172a14;padding:16px;margin:14px 0}
+#map{height:300px;border-radius:16px;overflow:hidden;background:#e2e8f0;z-index:0}
+.map-fallback{height:100%;display:grid;place-items:center;text-align:center;color:var(--muted);padding:20px}
+.grid{display:grid;gap:12px}.route-grid{grid-template-columns:1fr auto;align-items:start}
+.field{position:relative;margin:10px 0}label{font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+input,select,textarea{width:100%;margin-top:6px;padding:13px 14px;border:1.5px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--yellow2);box-shadow:0 0 0 3px #facc1540}
+.suggestions{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px #0f172a26;z-index:1000;overflow:hidden;display:none}
+.suggestions.open{display:block}.suggestion{width:100%;text-align:left;border:0;background:#fff;padding:11px 13px;border-bottom:1px solid #f1f5f9;display:flex;gap:10px}
+.suggestion:last-child{border-bottom:0}.suggestion.active,.suggestion:hover{background:#fef9c3}.suggestion small{display:block;color:var(--muted);margin-top:2px}
+.btn{border:0;border-radius:13px;padding:12px 16px;font-weight:800;background:var(--yellow);color:#111827;box-shadow:0 6px 16px #f59e0b33}
+.btn.secondary{background:#e2e8f0;box-shadow:none}.btn.ghost{background:#fff;border:1px solid var(--line);box-shadow:none}.btn.danger{background:#fee2e2;color:#991b1b;box-shadow:none}.btn:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row .narrow{flex:0 0 auto}
+.segmented{display:flex;background:#e2e8f0;border-radius:999px;padding:4px;gap:4px;overflow-x:auto}
+.segmented button{flex:1;border:0;background:transparent;border-radius:999px;padding:9px 10px;font-weight:750;white-space:nowrap;color:#475569}
+.segmented button.active{background:#111827;color:#fff}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}.tab{flex:1;min-width:118px;border:1.5px solid var(--line);background:#fff;border-radius:15px;padding:11px;text-align:left}
+.tab.active{border-color:#111827;background:#111827;color:#fff}.tab b{display:block;font-size:16px}.tab span{font-size:12px;opacity:.75}
+.section-title{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin:20px 0 8px}.section-title h3{margin:0}.muted{color:var(--muted);font-size:13px}
+.fare{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:13px;margin:9px 0;background:#fff}
+.fare.cheapest{border-color:#86efac;background:#f0fdf4}.provider{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-weight:900;background:#fef3c7}
+.fare-main{flex:1;min-width:0}.fare-main b{font-size:16px}.price{text-align:right}.price b{font-size:20px}.badge{display:inline-block;background:#dcfce7;color:var(--green);font-size:11px;font-weight:850;border-radius:999px;padding:3px 7px;margin-left:6px}
+details{margin-top:6px}summary{color:#475569;font-size:13px;cursor:pointer}.open-app{white-space:nowrap;text-decoration:none;background:#111827;color:#fff;border-radius:11px;padding:10px 12px;font-weight:800;font-size:13px}
+.verdict{background:#111827;color:#fff;border-radius:16px;padding:15px;margin:12px 0}.verdict b{color:var(--yellow);font-size:20px}
+.view{display:none}.view.active{display:block}
+.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(620px,calc(100% - 24px));background:#111827f2;backdrop-filter:blur(12px);border-radius:20px;display:flex;padding:7px;z-index:2000;box-shadow:0 18px 40px #0005}
+.bottom-nav button{flex:1;border:0;background:transparent;color:#cbd5e1;border-radius:14px;padding:10px 4px;font-weight:800}.bottom-nav button.active{background:var(--yellow);color:#111827}
+.list-item{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px;margin:9px 0}.list-item>div{flex:1;min-width:0}
+.notice{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:12px;font-size:14px}.error{background:#fef2f2;border-color:#fecaca}.success{background:#f0fdf4;border-color:#bbf7d0}
+.pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:3px solid #fff;box-shadow:0 6px 16px #0006;font-weight:900}
+.pin span{transform:rotate(45deg)}.pin.pickup{background:#22c55e;color:#fff}.pin.drop{background:#ef4444;color:#fff}
+footer{color:var(--muted);text-align:center;font-size:12px;padding:10px}
+@media(max-width:640px){#map{height:240px}.fare{align-items:flex-start}.open-app{padding:9px}.price b{font-size:18px}h1{font-size:24px}.pill{padding:7px 9px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo" aria-hidden="true">🚕</div>
+  <div><h1>Cabrigator</h1><div class="tag">Compare before you book · estimates only</div></div>
+  <div class="spacer"></div>
+  <button class="pill" id="installBtn" type="button">Install app</button>
+  <button class="pill" id="accountChip" type="button">Guest</button>
+</header>
+
+<main>
+<section id="view-compare" class="view active">
+  <div class="card">
+    <div id="map" aria-label="Route map"></div>
+    <div class="field">
+      <label for="pickup">Pickup</label>
+      <input id="pickup" autocomplete="off" placeholder="Search pickup — e.g. Whitefield, Bengaluru">
+      <div class="suggestions" id="pickupSuggestions"></div>
+    </div>
+    <div class="row">
+      <button class="btn ghost narrow" id="locateBtn" type="button">◎ Use my location</button>
+      <button class="btn ghost narrow" id="swapBtn" type="button">⇅ Swap</button>
+      <button class="btn ghost narrow" id="savePickupBtn" type="button">★ Save pickup</button>
+    </div>
+    <div class="field">
+      <label for="destination">Destination</label>
+      <input id="destination" autocomplete="off" placeholder="Search destination — e.g. MG Road, Bengaluru">
+      <div class="suggestions" id="destinationSuggestions"></div>
+    </div>
+    <div class="row"><button class="btn ghost narrow" id="saveDestinationBtn" type="button">★ Save destination</button></div>
+    <p class="muted">When are you riding?</p>
+    <div class="segmented" id="scenarioBar" role="tablist" aria-label="Ride scenario">
+      <button data-scenario="normal" class="active" type="button">Normal</button>
+      <button data-scenario="peak" type="button">Peak</button>
+      <button data-scenario="rain" type="button">Rain</button>
+      <button data-scenario="late" type="button">Late-night</button>
+    </div>
+    <div style="height:12px"></div>
+    <button class="btn" id="compareBtn" type="button" style="width:100%;font-size:17px;padding:15px">Compare fares</button>
+    <div id="status" style="margin-top:12px"></div>
+  </div>
+  <div class="card" id="resultsCard" hidden>
+    <div id="routeSummary"></div>
+    <div id="verdict"></div>
+    <div class="tabs" id="rideTabs"></div>
+    <div id="fareSections"></div>
+    <p class="muted">Fares are estimates from typical rate cards and scenario multipliers — Ola, Uber, Rapido, Namma Yatri and inDrive don't publish live fare APIs. Tap “Open app” to confirm the live price before booking.</p>
+    <button class="btn secondary" id="feedbackPromptBtn" type="button">Booked this ride? How close was it?</button>
+  </div>
+</section>
+
+<section id="view-saved" class="view"><div class="card"><h2>Saved places</h2><p class="muted">Saved on this device for your guest/local account.</p><div id="savedList"></div></div></section>
+<section id="view-history" class="view"><div class="card"><h2>History</h2><div id="historyList"></div><button class="btn danger" id="clearHistoryBtn" type="button">Clear history</button></div></section>
+
+<section id="view-account" class="view">
+  <div class="card" id="authCard">
+    <h2>Account</h2>
+    <div class="notice"><b>Demo/local account:</b> sign-up is stored only in this browser (localStorage), with a hashed password. It does not sync across devices and there is no password reset. For a public launch, replace this with a real auth backend.</div>
+    <div id="authForms">
+      <h3>Create account</h3>
+      <div class="field"><label>Name</label><input id="signupName" autocomplete="name"></div>
+      <div class="field"><label>Email</label><input id="signupEmail" type="email" autocomplete="email"></div>
+      <div class="field"><label>Password</label><input id="signupPassword" type="password" autocomplete="new-password"></div>
+      <button class="btn" id="signupBtn" type="button">Sign up</button>
+      <h3>Log in</h3>
+      <div class="field"><label>Email</label><input id="loginEmail" type="email" autocomplete="email"></div>
+      <div class="field"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password"></div>
+      <button class="btn secondary" id="loginBtn" type="button">Log in</button>
+      <button class="btn ghost" id="guestBtn" type="button">Continue as guest</button>
+    </div>
+    <div id="profileBox" hidden>
+      <p id="profileText"></p>
+      <button class="btn secondary" id="logoutBtn" type="button">Log out</button>
+    </div>
+    <div id="authStatus" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Feedback</h2>
+    <p class="muted">Stored locally on this device in this standalone build.</p>
+    <div class="field"><label>Accuracy (1–5)</label><select id="feedbackRating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+    <div class="field"><label>App booked</label><select id="feedbackApp"><option>Ola</option><option>Uber</option><option>Rapido</option><option>Namma Yatri</option><option>inDrive</option><option>Other</option></select></div>
+    <div class="field"><label>Fare actually paid (₹)</label><input id="feedbackPaid" type="number" min="0" inputmode="numeric"></div>
+    <div class="field"><label>Comment</label><textarea id="feedbackComment" rows="3" placeholder="Route, time, how close was the estimate?"></textarea></div>
+    <button class="btn" id="feedbackBtn" type="button">Save feedback</button>
+    <div id="feedbackList" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card"><h2>Install on your phone</h2><p><b>iPhone:</b> open this page in Safari → Share → Add to Home Screen → Add.</p><p><b>Android:</b> open in Chrome → ⋮ menu → Install app / Add to Home screen.</p><p class="muted">It opens full-screen with the Cabrigator taxi icon — no Muse login.</p></div>
+</section>
+</main>
+<footer>Cabrigator standalone v1 · Map © OpenStreetMap contributors · Search by Photon · Routing by OSRM</footer>
+</div>
+
+<nav class="bottom-nav" aria-label="Main">
+  <button data-view="compare" class="active" type="button">Compare</button>
+  <button data-view="saved" type="button">Saved</button>
+  <button data-view="history" type="button">History</button>
+  <button data-view="account" type="button">Account</button>
+</nav>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const state={pickup:null,destination:null,scenario:'normal',route:null,activeTab:'auto',bias:{lat:12.9716,lon:77.5946},installPrompt:null};
+const SCENARIOS={normal:{label:'Normal',mult:1},peak:{label:'Peak',mult:1.35},rain:{label:'Rain',mult:1.5},late:{label:'Late-night',mult:1.25}};
+const CATEGORIES={
+ bike:{label:'Bike',icon:'🏍️',seats:'1 seat',groups:[{key:'bike',label:'Bike taxis',providers:[
+   {app:'Rapido',name:'Rapido Bike',base:25,perKm:11,perMin:.4,min:35,factor:.95},
+   {app:'Ola',name:'Ola Bike',base:30,perKm:12,perMin:.5,min:40,factor:1},
+   {app:'Uber',name:'Uber Moto',base:30,perKm:12.5,perMin:.5,min:42,factor:1.03}]}]},
+ auto:{label:'Auto',icon:'🛺',seats:'3 seats',groups:[{key:'auto',label:'Autos',providers:[
+   {app:'Namma Yatri',name:'Namma Yatri Auto',base:36,perKm:18,perMin:.3,min:50,factor:.94},
+   {app:'Rapido',name:'Rapido Auto',base:36,perKm:18,perMin:.5,min:50,factor:.98},
+   {app:'Ola',name:'Ola Auto',base:40,perKm:19,perMin:.6,min:55,factor:1.02},
+   {app:'Uber',name:'Uber Auto',base:40,perKm:19.5,perMin:.6,min:55,factor:1.05}]}]},
+ cabs:{label:'Cabs',icon:'🚕',seats:'4–6 seats',groups:[
+  {key:'economy',label:'Economy cabs',providers:[
+   {app:'inDrive',name:'inDrive Economy',base:55,perKm:20,perMin:.8,min:85,factor:.92},
+   {app:'Ola',name:'Ola Mini',base:65,perKm:22,perMin:1,min:95,factor:1},
+   {app:'Uber',name:'Uber Go',base:65,perKm:22.5,perMin:1,min:95,factor:1.03},
+   {app:'Rapido',name:'Rapido Cab',base:60,perKm:21,perMin:.9,min:90,factor:.98}]},
+  {key:'premium',label:'Premium cabs',providers:[
+   {app:'Ola',name:'Ola Prime Sedan',base:90,perKm:31,perMin:1.4,min:140,factor:1},
+   {app:'Uber',name:'Uber Premier',base:95,perKm:32,perMin:1.5,min:150,factor:1.04},
+   {app:'inDrive',name:'inDrive Comfort',base:85,perKm:29,perMin:1.2,min:130,factor:.95}]},
+  {key:'xl',label:'XL cabs',providers:[
+   {app:'Ola',name:'Ola XL',base:110,perKm:35,perMin:1.5,min:170,factor:1},
+   {app:'Uber',name:'Uber XL',base:115,perKm:36,perMin:1.6,min:180,factor:1.04},
+   {app:'inDrive',name:'inDrive XL',base:100,perKm:33,perMin:1.3,min:160,factor:.95}]}]}
+};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function money(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
+function notice(el,msg,type=''){el.innerHTML=msg?`<div class="notice ${type}">${esc(msg)}</div>`:''}
+
+// ---------- Local auth + data ----------
+const USERS_KEY='cabrigator_users_v1',SESSION_KEY='cabrigator_session_v1';
+const loadJSON=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const saveJSON=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+function currentUser(){const email=localStorage.getItem(SESSION_KEY);if(!email)return null;return loadJSON(USERS_KEY,[]).find(u=>u.email===email)||null}
+function dataKey(){const u=currentUser();return 'cabrigator_data_'+(u?u.email:'guest')}
+function loadData(){return loadJSON(dataKey(),{saved:[],history:[],feedback:[]})}
+function saveData(d){saveJSON(dataKey(),d)}
+async function hashPassword(password,salt){
+  if(crypto?.subtle){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+password));return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+  let h=0;for(const c of salt+password)h=(h*31+c.charCodeAt(0))>>>0;return String(h);
+}
+function refreshAccount(){
+  const u=currentUser();
+  $('#accountChip').textContent=u?u.name.split(' ')[0]:'Guest';
+  $('#authForms').hidden=!!u;$('#profileBox').hidden=!u;
+  if(u)$('#profileText').innerHTML=`Signed in locally as <b>${esc(u.name)}</b> (${esc(u.email)})`;
+  renderSaved();renderHistory();renderFeedback();
+}
+$('#signupBtn').onclick=async()=>{
+  const name=$('#signupName').value.trim(),email=$('#signupEmail').value.trim().toLowerCase(),password=$('#signupPassword').value;
+  if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||password.length<6)return notice($('#authStatus'),'Enter name, valid email and a password of at least 6 characters.','error');
+  const users=loadJSON(USERS_KEY,[]);if(users.some(u=>u.email===email))return notice($('#authStatus'),'Account already exists on this device. Log in instead.','error');
+  const guestData=loadData();
+  const salt=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  users.push({name,email,salt,hash:await hashPassword(password,salt),created:new Date().toISOString()});saveJSON(USERS_KEY,users);
+  localStorage.setItem(SESSION_KEY,email);
+  if(guestData.saved.length||guestData.history.length)saveData(guestData);
+  notice($('#authStatus'),'Account created on this device. Keep your password safe — no reset in this standalone build.','success');refreshAccount();
+};
+$('#loginBtn').onclick=async()=>{
+  const email=$('#loginEmail').value.trim().toLowerCase(),password=$('#loginPassword').value;
+  const u=loadJSON(USERS_KEY,[]).find(x=>x.email===email);
+  if(!u||await hashPassword(password,u.salt)!==u.hash)return notice($('#authStatus'),'Wrong email or password for this device.','error');
+  localStorage.setItem(SESSION_KEY,email);notice($('#authStatus'),'Logged in.','success');refreshAccount();
+};
+$('#logoutBtn').onclick=()=>{localStorage.removeItem(SESSION_KEY);refreshAccount()};
+$('#guestBtn').onclick=()=>{localStorage.removeItem(SESSION_KEY);notice($('#authStatus'),'Continuing as guest.','success');refreshAccount();showView('compare')};
+$('#accountChip').onclick=()=>showView('account');
+
+// ---------- Navigation ----------
+function showView(name){
+  $$('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));
+  $$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+  if(name==='compare'&&window._map)setTimeout(()=>window._map.invalidateSize(),50);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$$('.bottom-nav button').forEach(b=>b.onclick=()=>showView(b.dataset.view));
+
+// ---------- Map ----------
+let map=null,pickupMarker=null,dropMarker=null,routeLine=null;
+function pinIcon(kind,label){return L.divIcon({className:'',html:`<div class="pin ${kind}"><span>${label}</span></div>`,iconSize:[34,34],iconAnchor:[17,32]})}
+function initMap(){
+  if(!window.L){$('#map').innerHTML='<div class="map-fallback">Map could not load (network/CDN). Search and fare comparison still work.</div>';return}
+  map=L.map('map',{scrollWheelZoom:false}).setView([state.bias.lat,state.bias.lon],12);window._map=map;
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+}
+function updateMap(){
+  if(!map)return;
+  if(pickupMarker)pickupMarker.remove();if(dropMarker)dropMarker.remove();if(routeLine)routeLine.remove();
+  const pts=[];
+  if(state.pickup){pickupMarker=L.marker([state.pickup.lat,state.pickup.lon],{icon:pinIcon('pickup','P')}).addTo(map).bindPopup('Pickup: '+esc(state.pickup.label));pts.push([state.pickup.lat,state.pickup.lon])}
+  if(state.destination){dropMarker=L.marker([state.destination.lat,state.destination.lon],{icon:pinIcon('drop','D')}).addTo(map).bindPopup('Destination: '+esc(state.destination.label));pts.push([state.destination.lat,state.destination.lon])}
+  if(state.route?.geometry?.length){routeLine=L.polyline(state.route.geometry,{color:'#f59e0b',weight:6,opacity:.95}).addTo(map);map.fitBounds(routeLine.getBounds(),{padding:[28,28]})}
+  else if(pts.length===2){routeLine=L.polyline(pts,{color:'#f59e0b',weight:4,dashArray:'8 8'}).addTo(map);map.fitBounds(pts,{padding:[36,36]})}
+  else if(pts.length===1)map.setView(pts[0],14);
+}
+
+// ---------- Photon type-ahead ----------
+function placeLabel(p){
+  const main=p.name||p.street||p.city||'Place';
+  const rest=[p.street&&p.street!==main?p.street:null,p.district,p.city,p.state,p.postcode,p.country].filter(Boolean);
+  return {main,sub:[...new Set(rest)].join(', '),label:[main,...new Set(rest)].join(', ')};
+}
+function setupAutocomplete(inputId,boxId,key){
+  const input=$(inputId),box=$(boxId);let timer=null,controller=null,items=[],active=-1;
+  function close(){box.classList.remove('open');box.innerHTML='';active=-1}
+  function choose(item){state[key]=item;state.route=null;input.value=item.label;close();updateMap()}
+  function render(){
+    box.innerHTML=items.map((it,i)=>`<button type="button" class="suggestion ${i===active?'active':''}" data-i="${i}"><span>📍</span><span><b>${esc(it.main)}</b><small>${esc(it.sub)}</small></span></button>`).join('');
+    box.classList.toggle('open',items.length>0);
+    box.querySelectorAll('.suggestion').forEach(el=>el.onmousedown=e=>{e.preventDefault();choose(items[+el.dataset.i])});
+  }
+  input.addEventListener('input',()=>{
+    state[key]=null;state.route=null;updateMap();
+    clearTimeout(timer);const q=input.value.trim();
+    if(q.length<2){items=[];close();return}
+    timer=setTimeout(async()=>{
+      controller?.abort();controller=new AbortController();
+      try{
+        const url=`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=en&lat=${state.bias.lat}&lon=${state.bias.lon}`;
+        const res=await fetch(url,{signal:controller.signal});if(!res.ok)throw new Error('search failed');
+        const data=await res.json();
+        items=(data.features||[]).map(f=>{const p=f.properties||{},c=f.geometry?.coordinates||[];const l=placeLabel(p);return{...l,lat:c[1],lon:c[0]}}).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
+        active=items.length?0:-1;render();
+        if(!items.length){box.innerHTML='<div class="suggestion">No matches — try adding city name.</div>';box.classList.add('open')}
+      }catch(e){if(e.name!=='AbortError'){box.innerHTML='<div class="suggestion">Search unavailable right now. Check connection and retry.</div>';box.classList.add('open')}}
+    },300);
+  });
+  input.addEventListener('keydown',e=>{
+    if(!box.classList.contains('open'))return;
+    if(e.key==='ArrowDown'){e.preventDefault();active=Math.min(active+1,items.length-1);render()}
+    else if(e.key==='ArrowUp'){e.preventDefault();active=Math.max(active-1,0);render()}
+    else if(e.key==='Enter'&&items[active]){e.preventDefault();choose(items[active])}
+    else if(e.key==='Escape')close();
+  });
+  input.addEventListener('blur',()=>setTimeout(close,150));
+  return{set(item){choose(item)}};
+}
+const pickupBox=setupAutocomplete('#pickup','#pickupSuggestions','pickup');
+const destinationBox=setupAutocomplete('#destination','#destinationSuggestions','destination');
+$('#swapBtn').onclick=()=>{
+  [state.pickup,state.destination]=[state.destination,state.pickup];state.route=null;
+  $('#pickup').value=state.pickup?.label||'';$('#destination').value=state.destination?.label||'';updateMap();
+};
+$('#locateBtn').onclick=()=>{
+  if(!navigator.geolocation)return notice($('#status'),'Geolocation is not available in this browser.','error');
+  notice($('#status'),'Finding your location…');
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const lat=pos.coords.latitude,lon=pos.coords.longitude;state.bias={lat,lon};
+    let label='Current location';
+    try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=en`);const d=await r.json();const p=d.features?.[0]?.properties;if(p)label=placeLabel(p).label}catch{}
+    pickupBox.set({main:label,sub:'',label,lat,lon});notice($('#status'),'Pickup set to your location.','success');
+  },()=>notice($('#status'),'Location permission denied. Search for pickup instead.','error'),{enableHighAccuracy:true,timeout:10000});
+};
+$$('#scenarioBar button').forEach(b=>b.onclick=()=>{state.scenario=b.dataset.scenario;$$('#scenarioBar button').forEach(x=>x.classList.toggle('active',x===b));if(state.route)renderResults()});
+
+// ---------- Routing + fares ----------
+function haversineKm(a,b){const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLon=(b.lon-a.lon)*Math.PI/180;const x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+async function getRoute(){
+  const a=state.pickup,b=state.destination;
+  try{
+    const url=`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`;
+    const res=await fetch(url);if(!res.ok)throw new Error('routing failed');
+    const data=await res.json();const r=data.routes?.[0];if(!r)throw new Error('no route');
+    return{km:r.distance/1000,minutes:r.duration/60,geometry:r.geometry.coordinates.map(c=>[c[1],c[0]]),source:'OSRM road route'};
+  }catch{
+    const km=haversineKm(a,b)*1.3;
+    return{km,minutes:Math.max(5,km/28*60),geometry:null,source:'estimated road distance (routing unavailable)'};
+  }
+}
+function deepLink(app){
+  const a=state.pickup,b=state.destination;
+  if(app==='Uber')return `https://m.uber.com/ul/?action=setPickup&pickup[latitude]=${a.lat}&pickup[longitude]=${a.lon}&pickup[nickname]=${encodeURIComponent(a.main||'Pickup')}&dropoff[latitude]=${b.lat}&dropoff[longitude]=${b.lon}&dropoff[nickname]=${encodeURIComponent(b.main||'Destination')}`;
+  if(app==='Ola')return 'https://book.olacabs.com/';
+  if(app==='Rapido')return 'https://rapido.bike/';
+  if(app==='Namma Yatri')return 'https://nammayatri.in/';
+  if(app==='inDrive')return 'https://indrive.com/';
+  return '#';
+}
+function estimate(p){
+  const mult=SCENARIOS[state.scenario].mult;
+  const distanceFare=p.perKm*state.route.km,timeFare=p.perMin*state.route.minutes;
+  const subtotal=(p.base+distanceFare+timeFare)*p.factor;
+  const total=Math.max(p.min,subtotal*mult);
+  return{...p,total,low:total*.92,high:total*1.08,distanceFare,timeFare,mult};
+}
+function allEstimates(){
+  const out={};
+  for(const [catKey,cat] of Object.entries(CATEGORIES)){
+    out[catKey]=cat.groups.map(g=>({...g,rows:g.providers.map(estimate).sort((x,y)=>x.total-y.total)}));
+  }
+  return out;
+}
+function renderResults(){
+  if(!state.route)return;
+  const estimates=allEstimates();
+  const cheapestByCat={};let overall=null;
+  for(const [k,groups] of Object.entries(estimates)){
+    const rows=groups.flatMap(g=>g.rows);cheapestByCat[k]=rows.reduce((m,r)=>r.total<m.total?r:m,rows[0]);
+    if(!overall||cheapestByCat[k].total<overall.row.total)overall={cat:k,row:cheapestByCat[k]};
+  }
+  $('#resultsCard').hidden=false;
+  $('#routeSummary').innerHTML=`<h2 style="margin:0 0 6px">${esc(state.pickup.main)} → ${esc(state.destination.main)}</h2><p class="muted">${state.route.km.toFixed(1)} km · ~${Math.round(state.route.minutes)} min · ${esc(state.route.source)} · ${SCENARIOS[state.scenario].label} pricing</p>`;
+  $('#verdict').innerHTML=`<div class="verdict">Cheapest overall likely <b>${money(overall.row.total)}</b> with ${esc(overall.row.name)} <button class="btn narrow" id="jumpOverall" type="button" style="margin-left:8px;padding:8px 11px">View ${CATEGORIES[overall.cat].label}</button></div>`;
+  $('#jumpOverall').onclick=()=>{state.activeTab=overall.cat;renderResults()};
+  $('#rideTabs').innerHTML=Object.entries(CATEGORIES).map(([k,c])=>`<button type="button" class="tab ${state.activeTab===k?'active':''}" data-tab="${k}"><b>${c.icon} ${c.label}</b><span>${c.seats} · from ${money(cheapestByCat[k].total)}</span></button>`).join('');
+  $$('#rideTabs .tab').forEach(t=>t.onclick=()=>{state.activeTab=t.dataset.tab;renderResults()});
+  const groups=estimates[state.activeTab];
+  $('#fareSections').innerHTML=groups.map(g=>{
+    const cheapest=g.rows[0];
+    return `<div class="section-title"><h3>${esc(g.label)}</h3><span class="muted">${g.rows.length} apps · from ${money(cheapest.total)}</span></div>`+
+    g.rows.map((r,i)=>`<div class="fare ${i===0?'cheapest':''}">
+      <div class="provider">${esc(r.app.slice(0,2).toUpperCase())}</div>
+      <div class="fare-main"><b>${esc(r.name)}</b>${i===0?'<span class="badge">Cheapest in class</span>':''}
+        <div class="muted">${i===0?'Best estimate in this class':'+'+money(r.total-cheapest.total)+' vs cheapest in class'}</div>
+        <details><summary>Fare breakup</summary><div class="muted">Base ${money(r.base)} · distance ${money(r.distanceFare)} (${state.route.km.toFixed(1)} km × ${money(r.perKm)}/km) · time ${money(r.timeFare)} · provider factor ×${r.factor} · ${SCENARIOS[state.scenario].label} ×${r.mult}</div></details>
+      </div>
+      <div class="price"><b>${money(r.total)}</b><div class="muted">${money(r.low)}–${money(r.high)}</div></div>
+      <a class="open-app" href="${deepLink(r.app)}" target="_blank" rel="noopener">Open app</a>
+    </div>`).join('');
+  }).join('');
+}
+$('#compareBtn').onclick=async()=>{
+  if(!state.pickup||!state.destination)return notice($('#status'),'Pick both pickup and destination from the search suggestions first.','error');
+  const btn=$('#compareBtn');btn.disabled=true;btn.textContent='Finding route…';notice($('#status'),'');
+  try{
+    state.route=await getRoute();updateMap();renderResults();
+    const d=loadData();
+    d.history.unshift({pickup:state.pickup,destination:state.destination,km:state.route.km,minutes:state.route.minutes,scenario:state.scenario,at:new Date().toISOString()});
+    d.history=d.history.slice(0,30);saveData(d);renderHistory();
+    $('#resultsCard').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){notice($('#status'),'Could not compare fares. Check connection and retry.','error')}
+  finally{btn.disabled=false;btn.textContent='Compare fares'}
+};
+
+// ---------- Saved / history / feedback ----------
+function savePlace(place,kind){
+  if(!place)return notice($('#status'),`Select a ${kind} from search first, then save it.`,'error');
+  const d=loadData();
+  if(!d.saved.some(p=>p.label===place.label))d.saved.unshift(place);
+  saveData(d);renderSaved();notice($('#status'),'Saved: '+place.label,'success');
+}
+$('#savePickupBtn').onclick=()=>savePlace(state.pickup,'pickup');
+$('#saveDestinationBtn').onclick=()=>savePlace(state.destination,'destination');
+function renderSaved(){
+  const d=loadData();
+  $('#savedList').innerHTML=d.saved.length?d.saved.map((p,i)=>`<div class="list-item"><div><b>${esc(p.main)}</b><div class="muted">${esc(p.sub||p.label)}</div></div><button class="btn secondary narrow" data-use-pickup="${i}" type="button">Pickup</button><button class="btn secondary narrow" data-use-drop="${i}" type="button">Drop</button><button class="btn danger narrow" data-del-saved="${i}" type="button">Delete</button></div>`).join(''):'<p class="muted">No saved places yet. Search a place on Compare and tap Save.</p>';
+  $$('[data-use-pickup]').forEach(b=>b.onclick=()=>{pickupBox.set(loadData().saved[+b.dataset.usePickup]);showView('compare')});
+  $$('[data-use-drop]').forEach(b=>b.onclick=()=>{destinationBox.set(loadData().saved[+b.dataset.useDrop]);showView('compare')});
+  $$('[data-del-saved]').forEach(b=>b.onclick=()=>{const d=loadData();d.saved.splice(+b.dataset.delSaved,1);saveData(d);renderSaved()});
+}
+function renderHistory(){
+  const d=loadData();
+  $('#historyList').innerHTML=d.history.length?d.history.map((h,i)=>`<div class="list-item"><div><b>${esc(h.pickup.main)} → ${esc(h.destination.main)}</b><div class="muted">${h.km.toFixed(1)} km · ~${Math.round(h.minutes)} min · ${esc(SCENARIOS[h.scenario]?.label||h.scenario)} · ${new Date(h.at).toLocaleString('en-IN')}</div></div><button class="btn secondary narrow" data-rerun="${i}" type="button">Re-run</button></div>`).join(''):'<p class="muted">No comparisons yet.</p>';
+  $$('[data-rerun]').forEach(b=>b.onclick=()=>{const h=loadData().history[+b.dataset.rerun];pickupBox.set(h.pickup);destinationBox.set(h.destination);state.scenario=h.scenario;$$('#scenarioBar button').forEach(x=>x.classList.toggle('active',x.dataset.scenario===h.scenario));showView('compare');$('#compareBtn').click()});
+}
+$('#clearHistoryBtn').onclick=()=>{const d=loadData();d.history=[];saveData(d);renderHistory()};
+$('#feedbackPromptBtn').onclick=()=>{
+  if(state.pickup&&state.destination)$('#feedbackComment').value=`${state.pickup.main} → ${state.destination.main}, ${state.route?state.route.km.toFixed(1)+' km':''}, ${SCENARIOS[state.scenario].label}: `;
+  showView('account');
+};
+$('#feedbackBtn').onclick=()=>{
+  const d=loadData();
+  d.feedback.unshift({rating:+$('#feedbackRating').value,app:$('#feedbackApp').value,paid:+$('#feedbackPaid').value||null,comment:$('#feedbackComment').value.trim(),at:new Date().toISOString()});
+  saveData(d);$('#feedbackPaid').value='';$('#feedbackComment').value='';renderFeedback();
+};
+function renderFeedback(){
+  const d=loadData();
+  $('#feedbackList').innerHTML=d.feedback.length?'<h3>Your feedback on this device</h3>'+d.feedback.slice(0,10).map(f=>`<div class="list-item"><div><b>${'★'.repeat(f.rating)}${'☆'.repeat(5-f.rating)} ${esc(f.app)}</b>${f.paid?` · paid ${money(f.paid)}`:''}<div class="muted">${esc(f.comment)} · ${new Date(f.at).toLocaleDateString('en-IN')}</div></div></div>`).join(''):'';
+}
+
+// ---------- Install / PWA ----------
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();state.installPrompt=e});
+$('#installBtn').onclick=async()=>{
+  if(state.installPrompt){state.installPrompt.prompt();await state.installPrompt.userChoice;state.installPrompt=null;return}
+  showView('account');
+  notice($('#authStatus'),'iPhone: Safari → Share → Add to Home Screen. Android: Chrome menu → Install app.','success');
+};
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+initMap();refreshAccount();
+</script>
+</body>
+</html>
